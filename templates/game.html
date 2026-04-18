@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="game" data-region="{{ region }}">
+  <div class="stats">
+    <span class="chip">Region: <b>{{ region }}</b></span>
+    <span class="chip">Score: <b id="score">0</b></span>
+  </div>
+
+  <div id="flag-stage" class="flag-stage">
+    <img id="flag-img" alt="Flag to guess">
+  </div>
+
+  <form id="guess-form" class="guess-form" autocomplete="off">
+    <div class="combo">
+      <input id="guess" type="text" placeholder="Type a country name..." autocomplete="off" spellcheck="false">
+      <ul id="suggestions" class="suggestions" role="listbox"></ul>
+    </div>
+    <button type="submit" class="btn primary">Guess</button>
+  </form>
+
+  <div id="result" class="result hidden">
+    <h2 id="result-title"></h2>
+    <p id="result-text"></p>
+    <div class="row">
+      <button id="play-again" class="btn primary">Play again</button>
+      <a href="{{ url_for('index') }}" class="btn ghost">Change region</a>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/game.js') }}"></script>
+{% endblock %}

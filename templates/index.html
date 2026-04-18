@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="hero">
+  <h1>Guess flags from around the world</h1>
+  <p class="sub">One wrong guess and the game ends. How far can you go?</p>
+
+  <form action="{{ url_for('game') }}" method="get" class="start-form">
+    <label for="region">Filter by region</label>
+    <div class="select-wrap">
+      <select id="region" name="region">
+        <option value="All">All regions</option>
+        {% for r in regions %}
+          <option value="{{ r }}">{{ r }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    <button type="submit" class="btn primary">Start game</button>
+  </form>
+</section>
+{% endblock %}
