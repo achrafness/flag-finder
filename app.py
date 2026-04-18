@@ -1,5 +1,4 @@
 import json
-import random
 from pathlib import Path
 
 from flask import Flask, jsonify, render_template, request
@@ -14,6 +13,12 @@ BY_CODE = {c["code"]: c for c in COUNTRIES}
 REGIONS = sorted({c["region"] for c in COUNTRIES})
 
 
+def filter_pool(regions):
+    if not regions or "All" in regions:
+        return COUNTRIES
+    return [c for c in COUNTRIES if c["region"] in regions]
+
+
 @app.route("/")
 def index():
     return render_template("index.html", regions=REGIONS)
@@ -21,31 +26,22 @@ def index():
 
 @app.route("/game")
 def game():
-    region = request.args.get("region", "All")
-    return render_template("game.html", region=region)
+    selected = request.args.getlist("regions") or ["All"]
+    try:
+        rounds = max(1, min(int(request.args.get("rounds", 10)), 250))
+    except ValueError:
+        rounds = 10
+    pool_size = len(filter_pool(selected))
+    rounds = min(rounds, pool_size) if pool_size else rounds
+    return render_template(
+        "game.html", regions=selected, rounds=rounds, pool_size=pool_size
+    )
 
 
 @app.route("/api/countries")
 def api_countries():
-    region = request.args.get("region", "All")
-    if region == "All":
-        pool = COUNTRIES
-    else:
-        pool = [c for c in COUNTRIES if c["region"] == region]
-    return jsonify(pool)
-
-
-@app.route("/api/random")
-def api_random():
-    region = request.args.get("region", "All")
-    if region == "All":
-        pool = COUNTRIES
-    else:
-        pool = [c for c in COUNTRIES if c["region"] == region]
-    if not pool:
-        return jsonify({"error": "no countries in region"}), 404
-    pick = random.choice(pool)
-    return jsonify({"code": pick["code"]})
+    selected = request.args.getlist("regions") or ["All"]
+    return jsonify(filter_pool(selected))
 
 
 @app.route("/api/guess", methods=["POST"])

@@ -1,9 +1,16 @@
 {% extends "base.html" %}
 {% block content %}
-<section class="game" data-region="{{ region }}">
+<section class="game" data-regions='{{ regions|tojson }}' data-rounds="{{ rounds }}">
   <div class="stats">
-    <span class="chip">Region: <b>{{ region }}</b></span>
+    <span class="chip">Round: <b id="round">1</b>/<b>{{ rounds }}</b></span>
     <span class="chip">Score: <b id="score">0</b></span>
+    <span class="chip chip-regions" title="{{ regions|join(', ') }}">
+      {% if regions|length == 1 and regions[0] == 'All' %}
+        All regions
+      {% else %}
+        {{ regions|length }} region{{ 's' if regions|length != 1 else '' }}
+      {% endif %}
+    </span>
   </div>
 
   <div id="flag-stage" class="flag-stage">
@@ -22,8 +29,8 @@
     <h2 id="result-title"></h2>
     <p id="result-text"></p>
     <div class="row">
-      <button id="play-again" class="btn primary">Play again</button>
-      <a href="{{ url_for('index') }}" class="btn ghost">Change region</a>
+      <button id="play-again" class="btn accent">Play again</button>
+      <a href="{{ url_for('index') }}" class="btn ghost">Change settings</a>
     </div>
   </div>
 </section>

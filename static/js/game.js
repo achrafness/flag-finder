@@ -3,10 +3,13 @@
     `https://cdn.jsdelivr.net/gh/lipis/flag-icons@main/flags/4x3/${code}.svg`;
 
   const gameEl = document.querySelector(".game");
-  const region = gameEl.dataset.region || "All";
+  let regions;
+  try { regions = JSON.parse(gameEl.dataset.regions); } catch { regions = ["All"]; }
+  const totalRounds = parseInt(gameEl.dataset.rounds, 10) || 10;
 
   const flagImg = document.getElementById("flag-img");
   const scoreEl = document.getElementById("score");
+  const roundEl = document.getElementById("round");
   const form = document.getElementById("guess-form");
   const input = document.getElementById("guess");
   const sugg = document.getElementById("suggestions");
@@ -16,29 +19,39 @@
   const playAgain = document.getElementById("play-again");
 
   let countries = [];
+  let remaining = [];
   let current = null;
   let score = 0;
+  let round = 0;
   let gameOver = false;
   let activeIdx = -1;
 
   async function loadCountries() {
-    const res = await fetch(`/api/countries?region=${encodeURIComponent(region)}`);
+    const params = new URLSearchParams();
+    regions.forEach((r) => params.append("regions", r));
+    const res = await fetch(`/api/countries?${params.toString()}`);
     countries = await res.json();
   }
 
-  function pickRandom() {
-    if (!countries.length) return null;
-    return countries[Math.floor(Math.random() * countries.length)];
+  function resetDeck() {
+    remaining = countries.slice();
+    for (let i = remaining.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [remaining[i], remaining[j]] = [remaining[j], remaining[i]];
+    }
   }
 
   function nextFlag() {
-    current = pickRandom();
-    if (!current) return;
+    if (!remaining.length) return null;
+    current = remaining.pop();
+    round += 1;
+    roundEl.textContent = round;
     flagImg.src = FLAG_URL(current.code);
     flagImg.alt = "Flag to guess";
     input.value = "";
     input.focus();
     closeSuggestions();
+    return current;
   }
 
   function normalize(s) {
@@ -52,20 +65,11 @@
       closeSuggestions();
       return;
     }
-    matches.slice(0, 8).forEach((c, i) => {
+    matches.slice(0, 8).forEach((c) => {
       const li = document.createElement("li");
       li.setAttribute("role", "option");
       li.dataset.name = c.name;
-
-      const img = document.createElement("img");
-      img.src = FLAG_URL(c.code);
-      img.alt = "";
-
-      const span = document.createElement("span");
-      span.textContent = c.name;
-
-      li.appendChild(img);
-      li.appendChild(span);
+      li.textContent = c.name;
       li.addEventListener("mousedown", (e) => {
         e.preventDefault();
         input.value = c.name;
@@ -107,9 +111,7 @@
       closeSuggestions();
       return;
     }
-    const matches = countries.filter((c) =>
-      normalize(c.name).includes(q),
-    );
+    const matches = countries.filter((c) => normalize(c.name).includes(q));
     renderSuggestions(matches);
   });
 
@@ -146,9 +148,13 @@
     if (data.correct) {
       score += 1;
       scoreEl.textContent = score;
-      nextFlag();
+      if (round >= totalRounds || !remaining.length) {
+        winGame();
+      } else {
+        nextFlag();
+      }
     } else {
-      endGame(data.answer);
+      loseGame(data.answer);
     }
   }
 
@@ -157,26 +163,41 @@
     submitGuess();
   });
 
-  function endGame(correctAnswer) {
+  function showResult(winner, title, text) {
     gameOver = true;
     result.classList.remove("hidden", "win", "lose");
-    result.classList.add("lose");
-    resultTitle.textContent = "Game over";
-    resultText.textContent = `The flag was ${correctAnswer}. Final score: ${score}.`;
+    result.classList.add(winner ? "win" : "lose");
+    resultTitle.textContent = title;
+    resultText.textContent = text;
     form.classList.add("hidden");
+  }
+
+  function winGame() {
+    showResult(true, "You won!", `Perfect run — ${score}/${totalRounds} correct.`);
+  }
+
+  function loseGame(correctAnswer) {
+    showResult(
+      false,
+      "Game over",
+      `The flag was ${correctAnswer}. Final score: ${score}/${totalRounds}.`,
+    );
   }
 
   playAgain.addEventListener("click", () => {
     score = 0;
+    round = 0;
     gameOver = false;
     scoreEl.textContent = "0";
     result.classList.add("hidden");
     form.classList.remove("hidden");
+    resetDeck();
     nextFlag();
   });
 
   (async () => {
     await loadCountries();
+    resetDeck();
     nextFlag();
   })();
 })();

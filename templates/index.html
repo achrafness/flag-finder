@@ -4,17 +4,68 @@
   <h1>Guess flags from around the world</h1>
   <p class="sub">One wrong guess and the game ends. How far can you go?</p>
 
-  <form action="{{ url_for('game') }}" method="get" class="start-form">
-    <label for="region">Filter by region</label>
-    <div class="select-wrap">
-      <select id="region" name="region">
-        <option value="All">All regions</option>
+  <form action="{{ url_for('game') }}" method="get" class="start-form" id="start-form">
+    <div class="field">
+      <div class="field-head">
+        <label>Regions</label>
+        <div class="region-actions">
+          <button type="button" class="mini-btn" data-region-action="all">All</button>
+          <button type="button" class="mini-btn" data-region-action="none">None</button>
+        </div>
+      </div>
+      <div class="region-grid" id="region-grid">
         {% for r in regions %}
-          <option value="{{ r }}">{{ r }}</option>
+          <label class="region-chip">
+            <input type="checkbox" name="regions" value="{{ r }}" checked>
+            <span>{{ r }}</span>
+          </label>
         {% endfor %}
-      </select>
+      </div>
     </div>
-    <button type="submit" class="btn primary">Start game</button>
+
+    <div class="field">
+      <label for="rounds">Rounds</label>
+      <div class="rounds-row">
+        <input id="rounds" name="rounds" type="number" min="1" max="250" value="10" inputmode="numeric">
+        <div class="preset-row">
+          {% for n in [5, 10, 20, 50] %}
+            <button type="button" class="mini-btn" data-rounds="{{ n }}">{{ n }}</button>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <button type="submit" class="btn accent">Start game</button>
   </form>
 </section>
+
+<script>
+  (() => {
+    const grid = document.getElementById("region-grid");
+    const form = document.getElementById("start-form");
+    const roundsInput = document.getElementById("rounds");
+
+    document.querySelectorAll("[data-region-action]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const checked = btn.dataset.regionAction === "all";
+        grid.querySelectorAll('input[name="regions"]').forEach(i => i.checked = checked);
+      });
+    });
+
+    document.querySelectorAll("[data-rounds]").forEach(btn => {
+      btn.addEventListener("click", () => {
+        roundsInput.value = btn.dataset.rounds;
+      });
+    });
+
+    form.addEventListener("submit", (e) => {
+      const any = grid.querySelector('input[name="regions"]:checked');
+      if (!any) {
+        e.preventDefault();
+        grid.querySelectorAll('input[name="regions"]').forEach(i => i.checked = true);
+        form.submit();
+      }
+    });
+  })();
+</script>
 {% endblock %}
