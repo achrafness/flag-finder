@@ -16,7 +16,27 @@
   const result = document.getElementById("result");
   const resultTitle = document.getElementById("result-title");
   const resultText = document.getElementById("result-text");
+  const tierEmojiEl = document.getElementById("tier-emoji");
+  const tierQuoteEl = document.getElementById("tier-quote");
+  const memeVideoEl = document.getElementById("meme-video");
   const playAgain = document.getElementById("play-again");
+
+  const TIERS = [
+    { min: 1.0, minRounds: 20, key: "goat",         name: "GOAT",         emoji: "🐐", quote: "That's why he's the GOAT, the GOAT!", videoId: "lPk_zyRKs1Q" },
+    { min: 1.0, minRounds: 0,  key: "perfect",      name: "Perfect",      emoji: "✨", quote: "It was perfect.",                      videoId: "CpjH9M2SYsk" },
+    { min: 0.75, minRounds: 0, key: "nice",         name: "Nice",         emoji: "👌", quote: "Nice.",                                videoId: "lg5WKsVnEA4" },
+    { min: 0.5, minRounds: 0,  key: "alright",      name: "Alright",      emoji: "🤷", quote: "I mean, it's alright.",                videoId: "JXnGC6O5tOE" },
+    { min: 0.25, minRounds: 0, key: "inconsistent", name: "Inconsistent", emoji: "🎲", quote: "Sometimes maybe good, sometimes maybe shit.", videoId: "Zp1cKEj-ZtM" },
+    { min: 0.0, minRounds: 0,  key: "trash",        name: "Trash",        emoji: "💩", quote: "It's the biggest piece of dog shit.", videoId: "NiR_jJn3o2I" },
+  ];
+
+  function pickTier(s, total) {
+    const pct = total ? s / total : 0;
+    for (const t of TIERS) {
+      if (pct >= t.min && total >= t.minRounds) return t;
+    }
+    return TIERS[TIERS.length - 1];
+  }
 
   let countries = [];
   let remaining = [];
@@ -163,23 +183,42 @@
     submitGuess();
   });
 
-  function showResult(winner, title, text) {
+  function showResult(winner, text) {
     gameOver = true;
-    result.classList.remove("hidden", "win", "lose");
-    result.classList.add(winner ? "win" : "lose");
-    resultTitle.textContent = title;
+    const tier = pickTier(score, totalRounds);
+    result.className = `result tier-${tier.key} ${winner ? "win" : "lose"}`;
+    result.classList.remove("hidden");
+    tierEmojiEl.textContent = tier.emoji;
+    resultTitle.textContent = tier.name;
+    tierQuoteEl.textContent = `“${tier.quote}”`;
     resultText.textContent = text;
+    memeVideoEl.innerHTML =
+      `<iframe src="https://www.youtube.com/embed/${tier.videoId}?rel=0&modestbranding=1&playsinline=1" ` +
+      `title="${tier.name} meme" loading="lazy" ` +
+      `allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" ` +
+      `referrerpolicy="strict-origin-when-cross-origin" ` +
+      `allowfullscreen></iframe>`;
+    const existingLink = memeVideoEl.nextElementSibling;
+    if (existingLink && existingLink.classList.contains("meme-fallback")) {
+      existingLink.remove();
+    }
+    const link = document.createElement("a");
+    link.className = "meme-fallback";
+    link.href = `https://www.youtube.com/watch?v=${tier.videoId}`;
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "Watch on YouTube ↗";
+    memeVideoEl.insertAdjacentElement("afterend", link);
     form.classList.add("hidden");
   }
 
   function winGame() {
-    showResult(true, "You won!", `Perfect run — ${score}/${totalRounds} correct.`);
+    showResult(true, `Perfect run — ${score}/${totalRounds} correct.`);
   }
 
   function loseGame(correctAnswer) {
     showResult(
       false,
-      "Game over",
       `The flag was ${correctAnswer}. Final score: ${score}/${totalRounds}.`,
     );
   }
@@ -190,6 +229,9 @@
     gameOver = false;
     scoreEl.textContent = "0";
     result.classList.add("hidden");
+    memeVideoEl.innerHTML = "";
+    const fallback = memeVideoEl.nextElementSibling;
+    if (fallback && fallback.classList.contains("meme-fallback")) fallback.remove();
     form.classList.remove("hidden");
     resetDeck();
     nextFlag();
