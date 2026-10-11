@@ -20,6 +20,8 @@
   const tierQuoteEl = document.getElementById("tier-quote");
   const memeVideoEl = document.getElementById("meme-video");
   const playAgain = document.getElementById("play-again");
+  const shareBtn = document.getElementById("share");
+  const SHARE_LABEL = shareBtn.textContent;
 
   const TIERS = [
     { min: 1.0, minRounds: 20, key: "goat",         name: "GOAT",         emoji: "🐐", quote: "That's why he's the GOAT, the GOAT!", videoId: "lPk_zyRKs1Q" },
@@ -222,6 +224,39 @@
       `The flag was ${correctAnswer}. Final score: ${score}/${totalRounds}.`,
     );
   }
+
+  function shareText() {
+    const tier = pickTier(score, totalRounds);
+    const where = regions.includes("All") ? "all regions" : regions.join(", ");
+    return (
+      `Flag Finder ${tier.emoji} ${tier.name} — ${score}/${totalRounds} flags (${where})\n` +
+      `Can you beat me?`
+    );
+  }
+
+  function flashShare(label) {
+    shareBtn.textContent = label;
+    setTimeout(() => { shareBtn.textContent = SHARE_LABEL; }, 1800);
+  }
+
+  shareBtn.addEventListener("click", async () => {
+    const text = shareText();
+    const url = window.location.href;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: "Flag Finder", text, url });
+        return;
+      } catch (err) {
+        if (err.name === "AbortError") return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(`${text}\n${url}`);
+      flashShare("Copied!");
+    } catch {
+      flashShare("Copy failed");
+    }
+  });
 
   playAgain.addEventListener("click", () => {
     score = 0;

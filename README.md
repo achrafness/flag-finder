@@ -2,6 +2,8 @@
 
 A Flask-based flag-guessing game. A flag appears, you type the country, one wrong guess ends the run.
 
+**Play it live: https://flag-finder-game.vercel.app**
+
 ## Features
 
 - Filter flags by region (Africa, Americas, Asia, Europe, Oceania)
